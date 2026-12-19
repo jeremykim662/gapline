@@ -1,0 +1,12 @@
+# downloaded and cleaned data stays on this machine
+/data/
+
+# Python
+.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# macOS and editors
+.DS_Store

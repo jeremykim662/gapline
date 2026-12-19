@@ -1,0 +1,13 @@
+/* Website only: the Nasdaq gap terminal is built for one wide screen, so on a small one its panels stack. */
+@media (max-width: 1100px) {
+  html, body { height: auto; overflow: auto; }
+  .screen { display: flex; flex-direction: column; height: auto; }
+  .topbar { flex-wrap: wrap; height: auto; padding: 8px; }
+  .topbar-right { flex-wrap: wrap; margin-left: 0; }
+  .pair { flex: none; height: 220px; }
+}
+@media (max-width: 480px) {
+  .pair { grid-template-columns: minmax(0, 1fr); height: 440px; }
+  .account-top { flex-direction: column; gap: 8px; }
+  .account-chart { flex: none; height: 96px; }
+}

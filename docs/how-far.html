@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Far · Gapline</title>
+  <link rel="stylesheet" href="static/how-far.css?v=bb66147c">
+  <script src="static/bridge.js?v=bb66147c"></script>
+</head>
+<body>
+<!--
+  How Far: the terminal's second tab. This file is only the skeleton.
+  how-far.css  colours and layout
+  bars.js      draws the price bars
+  how-far.js   asks the server for /api/how-far/state and fills the page
+  Every number shown is worked out by the Python server, not here.
+-->
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Gapline</div>
+  <nav class="tabs" aria-label="Strategies">
+    <a data-tab="gap" href="./#gap">Nasdaq gap <b data-account="gap"></b></a>
+    <a data-tab="how-far" href="./#how-far" aria-current="page">How far <b data-account="how_far"></b></a>
+  </nav>
+
+  <div class="playback">
+    <button id="pause" type="button" aria-pressed="false">Pause</button>
+    <label>One hour takes
+      <select id="speed">
+        <option value="1">1 second</option>
+        <option value="2">2 seconds</option>
+        <option value="5">5 seconds</option>
+        <option value="15">15 seconds</option>
+        <option value="60">1 minute</option>
+      </select>
+    </label>
+    <span class="track" aria-hidden="true"><span id="progress"></span></span>
+    <span id="played" class="num quiet"></span>
+  </div>
+
+  <div class="tags">
+    <span id="connection" class="tag tag-bad" role="status" hidden>Server not answering</span>
+    <span class="tag">MADE-UP PRICES · PAPER ONLY</span>
+  </div>
+</header>
+
+<main id="page">
+  <div id="missing" class="missing" hidden></div>
+
+  <section class="stage" aria-labelledby="headline">
+    <div class="stage-head">
+      <div>
+        <h1 id="headline">Loading</h1>
+        <p id="subline" class="quiet"></p>
+      </div>
+      <div class="views" role="group" aria-label="View">
+        <button type="button" data-view="chart" aria-pressed="true">Chart</button>
+        <button type="button" data-view="table" aria-pressed="false">Table</button>
+      </div>
+    </div>
+    <div id="scene" class="scene">
+      <canvas id="bars" role="img" aria-label="Hourly S&amp;P 500 bars. The wider the bar, the bigger the hour the model expected. The Table view has the same numbers."></canvas>
+      <div id="tooltip" class="tooltip" hidden></div>
+    </div>
+    <div id="bar-table" class="bar-table" hidden>
+      <table>
+        <thead><tr><th>Day</th><th>From</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Expected width</th><th>Trade</th></tr></thead>
+        <tbody id="bar-rows"></tbody>
+      </table>
+    </div>
+    <ul class="legend">
+      <li><i class="key-wide" aria-hidden="true"></i>Wider bar: the model expected a bigger hour (drawn up to 4 times normal)</li>
+      <li><i class="key-up" aria-hidden="true"></i>Hollow: price rose</li>
+      <li><i class="key-down" aria-hidden="true"></i>Solid: price fell</li>
+      <li><i class="key-none" aria-hidden="true"></i>Grey: no forecast for that hour</li>
+      <li><i class="key-box" aria-hidden="true"></i>Dashed box: how far the next hour should go</li>
+      <li><span aria-hidden="true">▲▼</span>Traded up or down</li>
+    </ul>
+  </section>
+
+  <aside class="side">
+    <section class="block" aria-labelledby="account-title">
+      <div class="block-head">
+        <h2 id="account-title">Paper account</h2>
+        <label class="switch"><input type="checkbox" id="auto" role="switch"><span aria-hidden="true"></span>Auto-trade</label>
+      </div>
+      <p class="made"><span id="made" class="num"></span> <span id="made-words" class="quiet"></span></p>
+      <div class="balance-chart"><canvas id="balance" role="img" aria-label="Balance after each trade"></canvas></div>
+      <dl class="facts">
+        <div><dt>Balance</dt><dd id="balance-now"></dd></div>
+        <div><dt>Trades</dt><dd id="trade-count"></dd></div>
+        <div><dt>Winning trades</dt><dd id="win-count"></dd></div>
+        <div><dt>Largest fall</dt><dd id="drawdown"></dd></div>
+      </dl>
+      <p id="account-problem" class="problem" role="status"></p>
+      <button id="restart" type="button">Start over</button>
+    </section>
+
+    <section class="block" aria-labelledby="decision">
+      <h2 id="decision"></h2>
+      <p id="decision-why" class="quiet"></p>
+      <table class="checks"><tbody id="checks"></tbody></table>
+      <dl id="levels" class="facts" hidden>
+        <div><dt>Takes profit at</dt><dd id="target"></dd></div>
+        <div><dt>Gives up at</dt><dd id="stop"></dd></div>
+      </dl>
+    </section>
+
+    <section class="block trades" aria-labelledby="trades-title">
+      <h2 id="trades-title">Closed trades</h2>
+      <p id="no-trades" class="quiet">None yet. The first one shows up here when its hour ends.</p>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="trades-title">
+        <table id="trades-table" hidden>
+          <thead><tr><th>Hour</th><th>Way</th><th>Ended by</th><th>After costs</th></tr></thead>
+          <tbody id="trades"></tbody>
+        </table>
+      </div>
+    </section>
+  </aside>
+
+  <section class="working" aria-label="The working">
+    <div class="step">
+      <h2>How big was the last hour?</h2>
+      <p class="formula">m = r ÷ σ</p>
+      <dl class="facts" id="step-move"></dl>
+    </div>
+    <div class="step">
+      <h2>How wide is the next one?</h2>
+      <p class="formula">w² = a + b·m² + c·h</p>
+      <dl class="facts" id="step-width"></dl>
+    </div>
+    <div class="step odds">
+      <h2>Odds of reaching a level</h2>
+      <p class="quiet">Thick: touched at any point. Thin: still past it at the end.</p>
+      <div id="odds"></div>
+    </div>
+    <div class="step">
+      <h2>Does the direction rule work on real prices?</h2>
+      <p id="test-words" class="quiet"></p>
+      <dl class="facts" id="step-test"></dl>
+    </div>
+  </section>
+</main>
+<script src="static/bars.js?v=bb66147c"></script>
+<script src="static/how-far.js?v=bb66147c"></script>
+<script src="static/tabs.js?v=bb66147c"></script>
+</body>
+</html>

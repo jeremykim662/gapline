@@ -1,0 +1,355 @@
+/*
+  Gapline's look. One screen, no page scrolling.
+
+  Colour rules:
+    --accent (lilac) is only for the gap story: the threshold, a fired signal,
+             the fitted line, the button a signal suggests.
+    --up / --down (green / red) are only for price up or down, profit or loss,
+             and pass or fail.
+    Everything else is slate: --text for what matters, --dim for labels.
+
+  Spacing is in steps of 4px. Panels are separated by 1px rules, no shadows.
+*/
+
+:root {
+  --ink: #0e121a;        /* behind everything */
+  --panel: #141924;      /* panel background */
+  --raised: #1b2230;     /* buttons and inputs */
+  --rule: #283143;       /* the 1px lines between panels */
+  --text: #d8deea;
+  --dim: #8e99ae;
+  --faint: #55607a;
+  --accent: #b79cf2;
+  --up: #5dbb90;
+  --down: #e5766d;
+
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;            /* the whole terminal fits one screen */
+  background: var(--ink);
+  color: var(--text);
+  font: 11px/16px var(--sans);
+}
+
+[hidden] { display: none !important; }
+
+.number, .ladder, .pnl td, .pnl th, .math-line, .math-formula, .formula, .check-numbers {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.number { font-size: 11px; }
+.strong { color: var(--text); font-weight: 600; }
+.quiet { color: var(--dim); }
+.up { color: var(--up); }
+.down { color: var(--down); }
+
+/* ---- the screen grid ---- */
+
+.screen {
+  display: grid;
+  height: 100vh;
+  grid-template-columns: 476px minmax(0, 1.22fr) minmax(0, 1fr);
+  grid-template-rows: 36px minmax(0, 1fr) 180px;
+  grid-template-areas:
+    "top     top   top"
+    "markets model trade"
+    "math    math  math";
+  gap: 1px;
+  background: var(--rule);     /* shows through the 1px gaps as the rules */
+}
+
+.topbar  { grid-area: top; }
+.markets { grid-area: markets; }
+.model   { grid-area: model; }
+.trade   { grid-area: trade; }
+.math-panel { grid-area: math; }
+
+/* ---- panels ---- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+.panel-grow { flex: 1; }
+
+.panel-head {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  height: 24px;
+  padding: 4px 8px 0;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.panel-title { color: var(--text); font-weight: 600; }
+.head-right { color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
+
+.panel-body { padding: 4px 8px 8px; min-height: 0; overflow: hidden; }
+
+/* A canvas fills its box. The box, not the canvas, takes part in the layout. */
+.canvas-box { position: relative; flex: 1; min-height: 0; }
+.canvas-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---- top bar ---- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 8px 0 12px;
+  background: var(--panel);
+  white-space: nowrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+/* The mark: a line with a gap in it. */
+.brand-mark { position: relative; width: 22px; height: 2px; }
+.brand-mark::before, .brand-mark::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 2px;
+  background: var(--accent);
+}
+.brand-mark::before { left: 0; }
+.brand-mark::after { right: 0; }
+
+/* Links to the two strategies. The How Far tab has its own page and its own how-far.css. */
+.tabs { display: flex; align-self: stretch; }
+.tabs a { display: flex; align-items: center; padding: 2px 8px 0; border-bottom: 2px solid transparent; color: var(--dim); text-decoration: none; white-space: nowrap; }
+.tabs b { margin-left: 6px; font: 600 12px var(--mono); }
+.tabs b:empty { display: none; }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-current] { border-color: var(--text); color: var(--text); }
+
+@media (max-width: 1420px) { .topbar .clock-track { display: none; } } /* makes room for the links */
+
+.control { display: flex; align-items: center; gap: 6px; color: var(--dim); }
+
+select {
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--raised);
+  color: var(--text);
+  font: 11px var(--sans);
+}
+
+.clock { display: flex; align-items: center; gap: 8px; color: var(--dim); }
+.clock-countdown { min-width: 36px; color: var(--text); font-size: 14px; font-weight: 600; }
+.clock-track { width: 120px; height: 2px; background: var(--rule); }
+.clock-progress { display: block; width: 0; height: 2px; background: var(--text); }
+
+.topbar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+.tag {
+  padding: 2px 8px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 16px;
+}
+.tag-banner { color: var(--text); font-weight: 600; letter-spacing: 0.04em; }
+.tag-accent { border-color: var(--accent); color: var(--accent); }
+.tag-auto { border-color: var(--accent); background: var(--accent); color: var(--ink); font-weight: 600; letter-spacing: 0.04em; }
+.tag-fail { border-color: var(--down); color: var(--down); }
+
+/* ---- left column: charts and ladders ---- */
+
+.markets {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  min-height: 0;
+}
+.market {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: 1px;
+  min-height: 0;
+}
+
+.ladder { flex: 1; min-height: 0; padding: 0 8px 4px; overflow: hidden; font-size: 11px; line-height: 15px; }
+.ladder-row { position: relative; display: flex; justify-content: space-between; }
+.ladder-row span { position: relative; z-index: 1; }
+.ladder-price { color: var(--dim); }
+.ladder-size { color: var(--text); }
+.ladder-bar { position: absolute; top: 2px; bottom: 2px; right: -4px; background: var(--raised); }
+.ladder-middle { height: 1px; margin: 3px -4px; background: var(--rule); }  /* between asks and bids */
+.ladder-total { color: var(--dim); }
+.ladder-side { font-family: var(--sans); }
+.empty-note { padding: 8px 0; color: var(--dim); font-family: var(--sans); }
+
+/* ---- middle column: strips, scatter, histogram ---- */
+
+.model { display: flex; flex-direction: column; gap: 1px; min-height: 0; background: var(--rule); }
+.strip { flex: 0 0 76px; }
+.strip-gap { flex-basis: 116px; }
+.pair {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1px;
+  min-height: 0;
+}
+
+.legend { margin-left: 8px; color: var(--dim); font-weight: 400; }
+.swatch { display: inline-block; width: 10px; height: 2px; margin-right: 4px; vertical-align: middle; }
+.swatch-bright { background: var(--text); }
+.swatch-dim { background: var(--faint); }
+
+/* ---- right column: checks, hedge, ticket ---- */
+
+.trade { display: flex; flex-direction: column; gap: 1px; min-height: 0; background: var(--rule); }
+
+.signal-text { margin-bottom: 4px; color: var(--dim); font-weight: 600; }
+.signal-text.fired { color: var(--accent); }
+
+.check { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 8px; padding: 2px 0; border-top: 1px solid var(--rule); }
+.check-status { font-weight: 600; }
+.check-status::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; background: currentColor; }
+.check-status.pass { color: var(--up); }
+.check-status.fail { color: var(--down); }
+.check-status.no_data { color: var(--dim); }
+.check-name { color: var(--text); }
+.check-rule { color: var(--dim); }
+.check-numbers { grid-column: 2; color: var(--text); }
+
+.depth-note { padding-top: 4px; border-top: 1px solid var(--rule); color: var(--dim); }
+.depth-note:empty { display: none; }
+
+.formula { color: var(--dim); }
+
+.ticket-options { display: flex; align-items: center; gap: 12px; color: var(--dim); }
+.ticket-options label { display: flex; align-items: center; gap: 4px; }
+.ticket-options input { margin: 0; accent-color: var(--accent); }
+.option-right { margin-left: auto; }
+.ticket-options label { white-space: nowrap; }
+.auto-row { margin-top: 4px; }
+.auto-row label { color: var(--text); white-space: nowrap; }
+.auto-status { margin-left: auto; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auto-status.on { color: var(--accent); }
+
+.ticket-body { flex: 1; display: flex; flex-direction: column; }  /* so the trades list can take whatever height is left */
+.ticket-note { margin-top: 4px; }
+
+.ticket-buttons { display: grid; grid-template-columns: 1fr 1fr 88px; gap: 8px; margin-top: 4px; }
+button {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--raised);
+  color: var(--text);
+  font: 600 11px var(--sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--dim); }
+button:disabled { color: var(--faint); cursor: default; }
+button.suggested:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+.ticket-notes { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; min-height: 16px; }
+#ticket-cost { flex-shrink: 0; white-space: nowrap; }
+#ticket-message { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ticket-message.problem { color: var(--down); }
+
+.pnl-text { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--rule); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pnl { width: 100%; margin-top: 4px; border-collapse: collapse; font-size: 11px; }
+.pnl th { padding: 0 0 2px; color: var(--dim); font: 400 11px var(--sans); text-align: right; }
+.pnl td { padding: 0; text-align: right; }
+.pnl th:first-child, .pnl td:first-child { text-align: left; }
+/* The four totals under the legs, two to a row: label, amount, label, amount. */
+.pnl-totals {
+  display: grid;
+  grid-template-columns: auto 1fr auto 84px;
+  column-gap: 8px;
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid var(--rule);
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 16px;
+}
+.pnl-totals .number { color: var(--text); text-align: right; }
+.pnl-totals .number:nth-child(4n + 2) { padding-right: 16px; }
+.pnl-totals .total { color: var(--text); font-weight: 600; }
+.trades-scroll { flex: 1 1 0; min-height: 0; margin-top: 4px; border-top: 1px solid var(--rule); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+.trades { margin-top: 0; }
+.trades th { position: sticky; top: 0; padding-top: 4px; background: var(--panel); }
+.trades td:first-child { color: var(--dim); font-family: var(--sans); }
+.trades td.by { color: var(--dim); font-family: var(--sans); }
+.trades td.by.auto { color: var(--accent); }
+
+/* ---- bottom of the middle column, beside the ticket: the paper account ---- */
+
+.small-button { height: 18px; padding: 0 6px; font-size: 10px; align-self: center; }
+.account-panel { flex: none; }
+.account-body { display: flex; flex-direction: column; padding-top: 2px; }
+.account-top { display: flex; gap: 20px; }
+.account-stats { flex: 1; align-self: flex-start; border-collapse: collapse; font-size: 11px; }
+.account-stats td { padding: 0; line-height: 16px; white-space: nowrap; }
+.account-stats td:first-child { color: var(--dim); }
+.account-stats td:last-child { padding-left: 10px; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.account-stats .main td { padding-bottom: 3px; font-weight: 600; }
+.account-stats .main td:first-child { color: var(--text); }
+.account-stats .main td:last-child { font-size: 14px; }
+.account-chart { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.account-status { flex: none; margin-top: 4px; padding-top: 3px; border-top: 1px solid var(--rule); color: var(--dim); }
+.account-status.on { color: var(--accent); }
+.account-status.problem { color: var(--down); font-weight: 600; }
+.account-note { flex: none; line-height: 14px; }
+
+/* ---- bottom band: show the math ---- */
+
+/* If the window is short, this band scrolls up and down. The page itself never does. */
+.math-scroll { flex: 1; min-height: 0; overflow: hidden auto; }
+.math {
+  padding: 0 8px 4px;
+  column-count: 4;
+  column-gap: 24px;
+  column-rule: 1px solid var(--rule);
+  font-size: 11px;
+  line-height: 15px;
+}
+.math-block { break-inside: avoid; padding-bottom: 5px; }
+.math-title { color: var(--text); font-weight: 600; }
+.math-formula { color: var(--dim); }
+.math-line { padding-left: 16px; text-indent: -8px; color: var(--text); }
+
+/* ---- shorter windows: give the charts the room, let the math band scroll ---- */
+
+@media (max-height: 820px) {
+  .screen { grid-template-rows: 36px minmax(0, 1fr) 132px; }
+  .ladder { line-height: 14px; }
+  .strip { flex-basis: 68px; }
+  .strip-gap { flex-basis: 100px; }
+  button { height: 26px; }
+}

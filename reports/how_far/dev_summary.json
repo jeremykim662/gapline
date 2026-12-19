@@ -1,0 +1,65 @@
+{
+  "first_day": "2024-09-13",
+  "last_day": "2026-06-17",
+  "days": 441,
+  "hours": 2616,
+  "trades": 529,
+  "win_share": 0.4764,
+  "mean_gross": -0.78,
+  "gross_interval": [
+    -8.57,
+    7.19
+  ],
+  "mean_net": -5.28,
+  "net_interval": [
+    -13.07,
+    2.69
+  ],
+  "total_net": -2793.67,
+  "mean_net_double_costs": -9.78,
+  "supported": false,
+  "by_side": {
+    "buy": {
+      "trades": 259,
+      "mean_net": -3.29
+    },
+    "sell": {
+      "trades": 270,
+      "mean_net": -7.19
+    }
+  },
+  "by_exit": {
+    "hour end": {
+      "trades": 307,
+      "mean_net": -2.26
+    },
+    "stop": {
+      "trades": 117,
+      "mean_net": -114.02
+    },
+    "target": {
+      "trades": 105,
+      "mean_net": 107.06
+    }
+  },
+  "by_year": {
+    "2024": {
+      "trades": 46,
+      "mean_net": -3.83
+    },
+    "2025": {
+      "trades": 343,
+      "mean_net": -5.13
+    },
+    "2026": {
+      "trades": 140,
+      "mean_net": -6.12
+    }
+  },
+  "account": {
+    "balance": -35.72,
+    "trades": 179,
+    "emptied": true,
+    "max_drawdown": 1156.04
+  }
+}

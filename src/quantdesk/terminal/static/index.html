@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gapline</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<!--
+  Gapline: one screen, ten panels plus the paper account. This file is only the skeleton.
+  style.css  colours and layout
+  charts.js  the canvas drawing helpers
+  app.js     asks the server for /api/state once a second and fills the panels
+  Every number shown is worked out by the Python server, not here.
+-->
+<div class="screen">
+
+  <!-- Top bar: name, data mode, speed, countdown (panel 9), and the always-visible notice -->
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Gapline</div>
+    <nav class="tabs" aria-label="Strategies">
+      <a href="/" aria-current="page">Nasdaq gap <b data-account="gap"></b></a>
+      <a href="/how-far">How far <b data-account="how_far"></b></a>
+    </nav>
+
+    <label class="control">Data
+      <select id="mode">
+        <option value="simulated" selected>Simulated</option>
+        <option value="replay" disabled>Replay (needs data)</option>
+        <option value="live" disabled>Live (needs data)</option>
+      </select>
+    </label>
+
+    <label class="control">One bar takes
+      <select id="speed">
+        <option value="2">2 seconds</option>
+        <option value="5">5 seconds</option>
+        <option value="10" selected>10 seconds</option>
+        <option value="30">30 seconds</option>
+        <option value="60">1 minute</option>
+        <option value="300">5 minutes (real time)</option>
+      </select>
+    </label>
+
+    <div class="clock" title="Time left until the bar that is forming closes">
+      <span class="clock-text">Bar <span id="clock-bar" class="number">--:--</span> closes in</span>
+      <span id="clock-countdown" class="clock-countdown number">-:--</span>
+      <span class="clock-track"><span id="clock-progress" class="clock-progress"></span></span>
+    </div>
+
+    <div class="topbar-right">
+      <span id="connection" class="tag tag-fail" hidden>Server not answering</span>
+      <span id="notice" class="tag tag-accent" hidden></span>
+      <span id="auto-badge" class="tag tag-auto" hidden>AUTO-TRADE ON · PAPER</span>
+      <span id="banner" class="tag tag-banner">SIMULATED DATA · PAPER ONLY</span>
+    </div>
+  </header>
+
+  <!-- Left column: the three price charts (panel 1), each with its ladder (panel 2) -->
+  <section class="markets">
+    <div class="market">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">NQ, 5-minute bars</span>
+          <span class="head-right"><span id="NQ-last" class="number strong"></span> <span id="NQ-change" class="number"></span></span>
+        </div>
+        <div class="canvas-box"><canvas id="NQ-chart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">NQ ladder, now</span></div>
+        <div id="NQ-ladder" class="ladder"></div>
+      </div>
+    </div>
+
+    <div class="market">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">ES, 5-minute bars</span>
+          <span class="head-right"><span id="ES-last" class="number strong"></span> <span id="ES-change" class="number"></span></span>
+        </div>
+        <div class="canvas-box"><canvas id="ES-chart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">ES ladder, now</span></div>
+        <div id="ES-ladder" class="ladder"></div>
+      </div>
+    </div>
+
+    <div class="market">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">ZN, 5-minute bars</span>
+          <span class="head-right"><span id="ZN-last" class="number strong"></span> <span id="ZN-change" class="number"></span></span>
+        </div>
+        <div class="canvas-box"><canvas id="ZN-chart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">ZN ladder, now</span></div>
+        <div id="ZN-ladder" class="ladder"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Middle column: the three strips (panel 3), scatter (panel 4) and histogram (panel 5), then the paper account -->
+  <section class="model">
+    <div class="panel strip strip-gap">
+      <div class="panel-head">
+        <span class="panel-title">Gap per bar, with its threshold</span>
+        <span id="gap-readout" class="head-right number"></span>
+      </div>
+      <div class="canvas-box"><canvas id="gap-strip"></canvas></div>
+    </div>
+
+    <div class="panel strip">
+      <div class="panel-head">
+        <span class="panel-title">Depth Q</span>
+        <span id="q-readout" class="head-right number"></span>
+      </div>
+      <div class="canvas-box"><canvas id="q-strip"></canvas></div>
+    </div>
+
+    <div class="panel strip">
+      <div class="panel-head">
+        <span class="panel-title">Error
+          <span class="legend"><i class="swatch swatch-bright"></i>with depth</span>
+          <span class="legend"><i class="swatch swatch-dim"></i>without</span>
+        </span>
+        <span id="error-readout" class="head-right number"></span>
+      </div>
+      <div class="canvas-box"><canvas id="error-strip"></canvas></div>
+    </div>
+
+    <div class="pair">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">NQ move: actual against predicted</span>
+          <span id="scatter-readout" class="head-right number"></span>
+        </div>
+        <div class="canvas-box"><canvas id="scatter"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Past gaps</span>
+          <span id="histogram-readout" class="head-right number"></span>
+        </div>
+        <div class="canvas-box"><canvas id="histogram"></canvas></div>
+      </div>
+    </div>
+
+    <!-- The paper account, beside the order ticket: how much money the trades have made or lost -->
+    <div class="panel account-panel">
+      <div class="panel-head">
+        <span class="panel-title">Paper account</span>
+        <button id="reset-account" type="button" class="small-button" title="Put the starting money back and clear the trade history">Reset account</button>
+      </div>
+      <div class="panel-body account-body">
+        <div class="account-top">
+          <table class="account-stats">
+            <tbody>
+              <tr class="main"><td>Money generated</td><td id="account-generated"></td></tr>
+              <tr><td>Balance now</td><td id="account-balance"></td></tr>
+              <tr><td>Started with</td><td id="account-start"></td></tr>
+              <tr><td>Open trade P&amp;L</td><td id="account-open"></td></tr>
+              <tr><td>Max drawdown</td><td id="account-drawdown"></td></tr>
+              <tr><td>Trades</td><td id="account-trades"></td></tr>
+            </tbody>
+          </table>
+          <div class="account-chart">
+            <div class="quiet">Balance after each closed trade</div>
+            <div class="canvas-box"><canvas id="account-chart"></canvas></div>
+          </div>
+        </div>
+        <div id="account-status" class="account-status" role="status"></div>
+        <div id="account-note" class="account-note quiet"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right column: checklist (panel 6), hedge calculator (panel 7), order ticket and P&L (panel 8) -->
+  <section class="trade">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Entry checks</span>
+        <span id="signal-basis" class="head-right"></span>
+      </div>
+      <div class="panel-body">
+        <div id="signal-text" class="signal-text"></div>
+        <div id="checks" class="checks"></div>
+        <div id="depth-note" class="depth-note"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><span class="panel-title">Hedge calculator</span></div>
+      <div class="panel-body">
+        <div id="hedge-formula" class="formula"></div>
+        <div id="hedge-numbers" class="number"></div>
+        <div id="hedge-result" class="number strong"></div>
+        <div id="hedge-micro" class="number quiet"></div>
+      </div>
+    </div>
+
+    <div class="panel panel-grow">
+      <div class="panel-head">
+        <span class="panel-title">Paper order ticket</span>
+        <span class="head-right">stays inside this program</span>
+      </div>
+      <div class="panel-body ticket-body">
+        <div class="ticket-options">
+          <label title="The smallest trade: 1 micro NQ against micro ES"><input type="radio" name="size" value="smallest" checked> Smallest: 1 MNQ</label>
+          <label title="Ten times the smallest: 10 micro NQ against micro ES"><input type="radio" name="size" value="micro"> 10 MNQ</label>
+          <label title="Ten times the smallest: 1 full-size NQ against full-size ES"><input type="radio" name="size" value="full"> 1 NQ</label>
+          <label class="option-right"><input type="checkbox" id="auto-exit" checked> Exit after one full bar</label>
+        </div>
+        <div class="ticket-options auto-row">
+          <label id="auto-label"><input type="checkbox" id="auto"> Auto-trade on signal (paper)</label>
+          <span id="auto-status" class="auto-status"></span>
+        </div>
+        <div id="ticket-note" class="ticket-note quiet"></div>
+        <div class="ticket-buttons">
+          <button id="buy" type="button">Buy</button>
+          <button id="sell" type="button">Sell</button>
+          <button id="flatten" type="button">Flatten</button>
+        </div>
+        <div class="ticket-notes">
+          <span id="ticket-cost" class="quiet"></span>
+          <span id="ticket-message" role="status"></span>
+        </div>
+
+        <div id="pnl-text" class="pnl-text"></div>
+        <table class="pnl">
+          <thead>
+            <tr><th>Leg</th><th>Contracts</th><th>Entry</th><th>Last</th><th>P&amp;L</th></tr>
+          </thead>
+          <tbody id="pnl-legs"></tbody>
+        </table>
+        <div class="pnl-totals">
+          <span>Before costs</span><span id="pnl-gross" class="number"></span>
+          <span>Costs, in and out</span><span id="pnl-cost" class="number"></span>
+          <span class="total">After costs</span><span id="pnl-net" class="number total"></span>
+          <span>At twice the costs</span><span id="pnl-net-double" class="number"></span>
+        </div>
+
+        <!-- The newest trades are on top; older ones are reached by scrolling this list -->
+        <div class="trades-scroll">
+          <table class="pnl trades">
+            <thead>
+              <tr><th>Closed trades</th><th>By</th><th>In</th><th>Out</th><th>Before costs</th><th>After costs</th></tr>
+            </thead>
+            <tbody id="trades"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bottom band: show the math (panel 10) -->
+  <section class="panel math-panel">
+    <div class="panel-head">
+      <span class="panel-title">Show the math</span>
+      <span id="math-bar" class="head-right"></span>
+    </div>
+    <div class="math-scroll"><div id="math" class="math"></div></div>
+  </section>
+
+</div>
+<script src="/static/charts.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/tabs.js"></script>
+</body>
+</html>

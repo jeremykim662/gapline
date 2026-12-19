@@ -1,0 +1,1099 @@
+{
+  "what": "Track A: the committed primary and the 11 pre-registered variants, development data only.",
+  "period": "dev",
+  "rerun_reason": null,
+  "primary_check": {
+    "what": "the primary re-run in memory equals the committed trade files row for row",
+    "etf_rows_matched": 395,
+    "futures_rows_matched": 418
+  },
+  "bar": {
+    "tries": 12,
+    "level": 0.9958333333333333,
+    "resamples": 100000,
+    "seed": 0,
+    "method": "percentile bootstrap over trades",
+    "max_candidates": 3
+  },
+  "readings": [
+    "V09 and V10 run the primary's code with the time exit at 1 or 5 days and the target and stop switched off, so every exit is labelled time.",
+    "The variants were run on the ETF prices only; no futures cross-check was run for them.",
+    "Basis points are of the first leg's notional: 10 contracts x its dollars per point x its index level on the signal day (MNQ and NQ=F; for V11, M2K and ^RUT). The trade files keep the column name nq_notional for it, also for V11.",
+    "Part (d) is marked failed when total net profit at 1x is zero or negative (the share is not defined); part (a) fails in every such case anyway.",
+    "The interval's lower end in basis points comes from bootstrapping the basis-points-per-trade values with the same level, resamples and seed as the dollar interval.",
+    "Candidates are ranked among the 11 variants only; the primary row is there for comparison.",
+    "The split at 2019-05-01 goes by entry date.",
+    "Trades per year = trades / years from the variant's first usable signal day (row window+1) to the last day of data."
+  ],
+  "rows": [
+    {
+      "code": "P00",
+      "name": "primary",
+      "changes": "nothing: the pre-registered primary rule",
+      "window": 250,
+      "pct": 90.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2003-07-29",
+      "trades": 395,
+      "trades_per_year": 19.34483105390185,
+      "first_trade_entry": "2003-08-06",
+      "last_trade_exit": "2023-12-05",
+      "exits_target": 194,
+      "exits_stop": 92,
+      "exits_time": 109,
+      "mean_net_1x": 27.425355460316485,
+      "total_net_1x": 10833.015406825012,
+      "mean_net_2x": -45.580973653607565,
+      "total_net_2x": -18004.484593174988,
+      "mean_net_bp_1x": -9.216623440041023,
+      "mean_net_bp_2x": -20.280211704468226,
+      "adjusted_interval_low": -187.06709312233298,
+      "adjusted_interval_high": 243.87740430971363,
+      "adjusted_interval_low_bp": -25.19860053599904,
+      "adjusted_interval_high_bp": 6.125838230617742,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -25936.81259712682,
+      "total_net_1x_from_2019_05_01": 36769.82800395183,
+      "total_net_2x_before_2019_05_01": -46173.31259712682,
+      "total_net_2x_from_2019_05_01": 28168.828003951836,
+      "signals_seen": 573,
+      "signals_skipped_in_position": 178,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": 27.425355460316485,
+              "bp": -9.216623440041023
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -187.06709312233298,
+              243.87740430971363
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -18004.484593174988,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": 7.25871699160585,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 395,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -187.06709312233298,
+          243.87740430971363
+        ],
+        "adjusted_interval_bp": [
+          -25.19860053599904,
+          6.125838230617742
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V01",
+      "name": "w60_p80",
+      "changes": "window 60, 80th percentile",
+      "window": 60,
+      "pct": 80.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2002-10-24",
+      "trades": 722,
+      "trades_per_year": 34.08874095139607,
+      "first_trade_entry": "2002-10-31",
+      "last_trade_exit": "2023-12-26",
+      "exits_target": 356,
+      "exits_stop": 224,
+      "exits_time": 142,
+      "mean_net_1x": -18.523952411086235,
+      "total_net_1x": -13374.293640804262,
+      "mean_net_2x": -92.25248426704191,
+      "total_net_2x": -66606.29364080426,
+      "mean_net_bp_1x": -12.350574686091191,
+      "mean_net_bp_2x": -24.24296153797527,
+      "adjusted_interval_low": -149.7815972835843,
+      "adjusted_interval_high": 114.53286342833435,
+      "adjusted_interval_low_bp": -22.63123010770835,
+      "adjusted_interval_high_bp": -2.265277090909826,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -45144.73984062506,
+      "total_net_1x_from_2019_05_01": 31770.446199820806,
+      "total_net_2x_before_2019_05_01": -82596.73984062506,
+      "total_net_2x_from_2019_05_01": 15990.446199820797,
+      "signals_seen": 1266,
+      "signals_skipped_in_position": 544,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": -18.523952411086235,
+              "bp": -12.350574686091191
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -149.7815972835843,
+              114.53286342833435
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -66606.29364080426,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": null,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 722,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -149.7815972835843,
+          114.53286342833435
+        ],
+        "adjusted_interval_bp": [
+          -22.63123010770835,
+          -2.265277090909826
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V02",
+      "name": "w60_p90",
+      "changes": "window 60, 90th percentile",
+      "window": 60,
+      "pct": 90.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2002-10-24",
+      "trades": 480,
+      "trades_per_year": 22.66287487073423,
+      "first_trade_entry": "2002-12-04",
+      "last_trade_exit": "2023-12-26",
+      "exits_target": 218,
+      "exits_stop": 133,
+      "exits_time": 129,
+      "mean_net_1x": -71.53266238184479,
+      "total_net_1x": -34335.6779432855,
+      "mean_net_2x": -145.80141238184478,
+      "total_net_2x": -69984.6779432855,
+      "mean_net_bp_1x": -10.46440134294674,
+      "mean_net_bp_2x": -21.945976304628775,
+      "adjusted_interval_low": -242.00827615949024,
+      "adjusted_interval_high": 99.06791457804927,
+      "adjusted_interval_low_bp": -23.901061189998625,
+      "adjusted_interval_high_bp": 2.460326000872262,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -22070.363862338163,
+      "total_net_1x_from_2019_05_01": -12265.314080947337,
+      "total_net_2x_before_2019_05_01": -46518.863862338156,
+      "total_net_2x_from_2019_05_01": -23465.814080947337,
+      "signals_seen": 722,
+      "signals_skipped_in_position": 242,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": -71.53266238184479,
+              "bp": -10.46440134294674
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -242.00827615949024,
+              99.06791457804927
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -69984.6779432855,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": null,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 480,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -242.00827615949024,
+          99.06791457804927
+        ],
+        "adjusted_interval_bp": [
+          -23.901061189998625,
+          2.460326000872262
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V03",
+      "name": "w60_p95",
+      "changes": "window 60, 95th percentile",
+      "window": 60,
+      "pct": 95.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2002-10-24",
+      "trades": 332,
+      "trades_per_year": 15.675155118924508,
+      "first_trade_entry": "2002-12-31",
+      "last_trade_exit": "2023-12-08",
+      "exits_target": 139,
+      "exits_stop": 78,
+      "exits_time": 115,
+      "mean_net_1x": -46.279863600629405,
+      "total_net_1x": -15364.914715408962,
+      "mean_net_2x": -119.66691179340047,
+      "total_net_2x": -39729.41471540896,
+      "mean_net_bp_1x": -9.704894126185057,
+      "mean_net_bp_2x": -21.256746563342205,
+      "adjusted_interval_low": -251.50165167681217,
+      "adjusted_interval_high": 158.80446049295287,
+      "adjusted_interval_low_bp": -25.403116666395753,
+      "adjusted_interval_high_bp": 5.92709530339407,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -18101.366792395125,
+      "total_net_1x_from_2019_05_01": 2736.452076986164,
+      "total_net_2x_before_2019_05_01": -34826.36679239513,
+      "total_net_2x_from_2019_05_01": -4903.047923013833,
+      "signals_seen": 449,
+      "signals_skipped_in_position": 117,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": -46.279863600629405,
+              "bp": -9.704894126185057
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -251.50165167681217,
+              158.80446049295287
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -39729.41471540896,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": null,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 332,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -251.50165167681217,
+          158.80446049295287
+        ],
+        "adjusted_interval_bp": [
+          -25.403116666395753,
+          5.92709530339407
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V04",
+      "name": "w120_p80",
+      "changes": "window 120, 80th percentile",
+      "window": 120,
+      "pct": 80.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2003-01-22",
+      "trades": 658,
+      "trades_per_year": 31.43270991368036,
+      "first_trade_entry": "2003-01-24",
+      "last_trade_exit": "2023-12-21",
+      "exits_target": 320,
+      "exits_stop": 186,
+      "exits_time": 152,
+      "mean_net_1x": -89.04531573519418,
+      "total_net_1x": -58591.81775375777,
+      "mean_net_2x": -162.57495099355282,
+      "total_net_2x": -106974.31775375776,
+      "mean_net_bp_1x": -14.587780812274168,
+      "mean_net_bp_2x": -26.018737675646246,
+      "adjusted_interval_low": -229.29815533592077,
+      "adjusted_interval_high": 49.30327746419949,
+      "adjusted_interval_low_bp": -25.417913927742777,
+      "adjusted_interval_high_bp": -3.82192089159941,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -44147.04677721628,
+      "total_net_1x_from_2019_05_01": -14444.770976541495,
+      "total_net_2x_before_2019_05_01": -78458.04677721628,
+      "total_net_2x_from_2019_05_01": -28516.27097654149,
+      "signals_seen": 1114,
+      "signals_skipped_in_position": 456,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": -89.04531573519418,
+              "bp": -14.587780812274168
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -229.29815533592077,
+              49.30327746419949
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -106974.31775375776,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": null,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 658,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -229.29815533592077,
+          49.30327746419949
+        ],
+        "adjusted_interval_bp": [
+          -25.417913927742777,
+          -3.82192089159941
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V05",
+      "name": "w120_p90",
+      "changes": "window 120, 90th percentile",
+      "window": 120,
+      "pct": 90.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2003-01-22",
+      "trades": 430,
+      "trades_per_year": 20.541132618362543,
+      "first_trade_entry": "2003-02-03",
+      "last_trade_exit": "2023-12-20",
+      "exits_target": 206,
+      "exits_stop": 109,
+      "exits_time": 115,
+      "mean_net_1x": -53.00989351623094,
+      "total_net_1x": -22794.254211979303,
+      "mean_net_2x": -126.81687026041696,
+      "total_net_2x": -54531.25421197929,
+      "mean_net_bp_1x": -11.631825666332873,
+      "mean_net_bp_2x": -22.952215339638492,
+      "adjusted_interval_low": -235.90870925230752,
+      "adjusted_interval_high": 124.66864230854291,
+      "adjusted_interval_low_bp": -26.288882962081075,
+      "adjusted_interval_high_bp": 2.6412840580045502,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -18901.979876329693,
+      "total_net_1x_from_2019_05_01": -3892.274335649612,
+      "total_net_2x_before_2019_05_01": -41052.47987632969,
+      "total_net_2x_from_2019_05_01": -13478.774335649612,
+      "signals_seen": 635,
+      "signals_skipped_in_position": 205,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": -53.00989351623094,
+              "bp": -11.631825666332873
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -235.90870925230752,
+              124.66864230854291
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -54531.25421197929,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": null,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 430,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -235.90870925230752,
+          124.66864230854291
+        ],
+        "adjusted_interval_bp": [
+          -26.288882962081075,
+          2.6412840580045502
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V06",
+      "name": "w120_p95",
+      "changes": "window 120, 95th percentile",
+      "window": 120,
+      "pct": 95.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2003-01-22",
+      "trades": 273,
+      "trades_per_year": 13.041230708867383,
+      "first_trade_entry": "2003-02-03",
+      "last_trade_exit": "2023-12-20",
+      "exits_target": 123,
+      "exits_stop": 55,
+      "exits_time": 95,
+      "mean_net_1x": -5.415550962033131,
+      "total_net_1x": -1478.4454126350447,
+      "mean_net_2x": -78.45401250049467,
+      "total_net_2x": -21417.945412635047,
+      "mean_net_bp_1x": -4.472612076745413,
+      "mean_net_bp_2x": -16.098306294538354,
+      "adjusted_interval_low": -235.4646291780694,
+      "adjusted_interval_high": 229.49777898247808,
+      "adjusted_interval_low_bp": -23.067448530344194,
+      "adjusted_interval_high_bp": 14.298245884005372,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -13959.371188919784,
+      "total_net_1x_from_2019_05_01": 12480.925776284743,
+      "total_net_2x_before_2019_05_01": -28093.871188919777,
+      "total_net_2x_from_2019_05_01": 6675.925776284742,
+      "signals_seen": 365,
+      "signals_skipped_in_position": 92,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": -5.415550962033131,
+              "bp": -4.472612076745413
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -235.4646291780694,
+              229.49777898247808
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -21417.945412635047,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": null,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 273,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -235.4646291780694,
+          229.49777898247808
+        ],
+        "adjusted_interval_bp": [
+          -23.067448530344194,
+          14.298245884005372
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V07",
+      "name": "w250_p80",
+      "changes": "window 250, 80th percentile",
+      "window": 250,
+      "pct": 80.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2003-07-29",
+      "trades": 633,
+      "trades_per_year": 31.00070394207562,
+      "first_trade_entry": "2003-08-06",
+      "last_trade_exit": "2023-12-21",
+      "exits_target": 311,
+      "exits_stop": 178,
+      "exits_time": 144,
+      "mean_net_1x": 2.8501946848721387,
+      "total_net_1x": 1804.1732355240638,
+      "mean_net_2x": -70.25170104972501,
+      "total_net_2x": -44469.32676447593,
+      "mean_net_bp_1x": -10.076872591829492,
+      "mean_net_bp_2x": -21.26772470669952,
+      "adjusted_interval_low": -143.61858016357806,
+      "adjusted_interval_high": 149.93486372398996,
+      "adjusted_interval_low_bp": -21.172823284011308,
+      "adjusted_interval_high_bp": 0.955937289159455,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -36992.304686532894,
+      "total_net_1x_from_2019_05_01": 38796.47792205697,
+      "total_net_2x_before_2019_05_01": -69789.8046865329,
+      "total_net_2x_from_2019_05_01": 25320.477922056965,
+      "signals_seen": 1081,
+      "signals_skipped_in_position": 448,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": 2.8501946848721387,
+              "bp": -10.076872591829492
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -143.61858016357806,
+              149.93486372398996
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -44469.32676447593,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": 62.89227873617173,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 633,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -143.61858016357806,
+          149.93486372398996
+        ],
+        "adjusted_interval_bp": [
+          -21.172823284011308,
+          0.955937289159455
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V08",
+      "name": "w250_p95",
+      "changes": "window 250, 95th percentile",
+      "window": 250,
+      "pct": 95.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2003-07-29",
+      "trades": 229,
+      "trades_per_year": 11.215104585679807,
+      "first_trade_entry": "2003-09-25",
+      "last_trade_exit": "2023-11-01",
+      "exits_target": 103,
+      "exits_stop": 46,
+      "exits_time": 80,
+      "mean_net_1x": 109.24584686278725,
+      "total_net_1x": 25017.29893157828,
+      "mean_net_2x": 36.72182939553832,
+      "total_net_2x": 8409.298931578276,
+      "mean_net_bp_1x": 3.466458536125135,
+      "mean_net_bp_2x": -7.582551550315911,
+      "adjusted_interval_low": -149.2156908194362,
+      "adjusted_interval_high": 380.63682019751786,
+      "adjusted_interval_low_bp": -16.4915333613604,
+      "adjusted_interval_high_bp": 23.685588661783044,
+      "bar_a": true,
+      "bar_b": false,
+      "bar_c": true,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -8535.314454313748,
+      "total_net_1x_from_2019_05_01": 33552.61338589202,
+      "total_net_2x_before_2019_05_01": -20394.31445431375,
+      "total_net_2x_from_2019_05_01": 28803.613385892022,
+      "signals_seen": 310,
+      "signals_skipped_in_position": 81,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": 109.24584686278725,
+              "bp": 3.466458536125135
+            },
+            "passed": true
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -149.2156908194362,
+              380.63682019751786
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": 8409.298931578276,
+            "passed": true
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": 1.9095808843225586,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 229,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -149.2156908194362,
+          380.63682019751786
+        ],
+        "adjusted_interval_bp": [
+          -16.4915333613604,
+          23.685588661783044
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V09",
+      "name": "time1",
+      "changes": "no target and no stop; in at day t+1's open, out at day t+2's open",
+      "window": 250,
+      "pct": 90.0,
+      "exits": "time only, after 1 day(s)",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2003-07-29",
+      "trades": 482,
+      "trades_per_year": 23.605591311343524,
+      "first_trade_entry": "2003-08-06",
+      "last_trade_exit": "2023-12-04",
+      "exits_target": 0,
+      "exits_stop": 0,
+      "exits_time": 482,
+      "mean_net_1x": -119.8366804318968,
+      "total_net_1x": -57761.279968174254,
+      "mean_net_2x": -192.47464723687602,
+      "total_net_2x": -92772.77996817425,
+      "mean_net_bp_1x": -17.0082001113824,
+      "mean_net_bp_2x": -28.193911373812607,
+      "adjusted_interval_low": -252.60424252551667,
+      "adjusted_interval_high": 10.61431141363238,
+      "adjusted_interval_low_bp": -27.017230344691036,
+      "adjusted_interval_high_bp": -7.537585736118677,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -36424.84826074132,
+      "total_net_1x_from_2019_05_01": -21336.431707432945,
+      "total_net_2x_before_2019_05_01": -61095.34826074132,
+      "total_net_2x_from_2019_05_01": -31677.431707432945,
+      "signals_seen": 573,
+      "signals_skipped_in_position": 91,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": -119.8366804318968,
+              "bp": -17.0082001113824
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -252.60424252551667,
+              10.61431141363238
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -92772.77996817425,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": null,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 482,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -252.60424252551667,
+          10.61431141363238
+        ],
+        "adjusted_interval_bp": [
+          -27.017230344691036,
+          -7.537585736118677
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V10",
+      "name": "time5",
+      "changes": "no target and no stop; in at day t+1's open, out at day t+6's open",
+      "window": 250,
+      "pct": 90.0,
+      "exits": "time only, after 5 day(s)",
+      "pair": "qqq_spy",
+      "first_leg": "MNQ",
+      "first_usable_signal_day": "2003-07-29",
+      "trades": 329,
+      "trades_per_year": 16.112530168946098,
+      "first_trade_entry": "2003-08-06",
+      "last_trade_exit": "2023-12-08",
+      "exits_target": 0,
+      "exits_stop": 0,
+      "exits_time": 329,
+      "mean_net_1x": 210.6511933127413,
+      "total_net_1x": 69304.24259989189,
+      "mean_net_2x": 137.71654285681424,
+      "total_net_2x": 45308.742599891884,
+      "mean_net_bp_1x": 0.5980593488816712,
+      "mean_net_bp_2x": -10.580868063425358,
+      "adjusted_interval_low": -59.852407410087274,
+      "adjusted_interval_high": 505.75059700732754,
+      "adjusted_interval_low_bp": -19.981251194364063,
+      "adjusted_interval_high_bp": 21.612181953379036,
+      "bar_a": true,
+      "bar_b": false,
+      "bar_c": true,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -8731.91442605271,
+      "total_net_1x_from_2019_05_01": 78036.15702594459,
+      "total_net_2x_before_2019_05_01": -25752.41442605271,
+      "total_net_2x_from_2019_05_01": 71061.15702594459,
+      "signals_seen": 573,
+      "signals_skipped_in_position": 244,
+      "signals_on_last_bar": 0,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": 210.6511933127413,
+              "bp": 0.5980593488816712
+            },
+            "passed": true
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -59.852407410087274,
+              505.75059700732754
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": 45308.742599891884,
+            "passed": true
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": 1.4008709301524886,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 329,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -59.852407410087274,
+          505.75059700732754
+        ],
+        "adjusted_interval_bp": [
+          -19.981251194364063,
+          21.612181953379036
+        ],
+        "cleared": false
+      }
+    },
+    {
+      "code": "V11",
+      "name": "iwm_spy",
+      "changes": "the Russell 2000 in place of the Nasdaq: IWM for prices, 10 M2K against MES",
+      "window": 250,
+      "pct": 90.0,
+      "exits": "target, stop, time after 5 days",
+      "pair": "iwm_spy",
+      "first_leg": "M2K",
+      "first_usable_signal_day": "2003-07-29",
+      "trades": 397,
+      "trades_per_year": 19.442779565567175,
+      "first_trade_entry": "2003-08-19",
+      "last_trade_exit": "2023-12-27",
+      "exits_target": 182,
+      "exits_stop": 106,
+      "exits_time": 109,
+      "mean_net_1x": -78.80285924292559,
+      "total_net_1x": -31284.73511944146,
+      "mean_net_2x": -137.54845118247218,
+      "total_net_2x": -54606.73511944145,
+      "mean_net_bp_1x": -14.982780195669656,
+      "mean_net_bp_2x": -27.909883422464137,
+      "adjusted_interval_low": -197.0103654713262,
+      "adjusted_interval_high": 37.22073768261497,
+      "adjusted_interval_low_bp": -34.18257443743298,
+      "adjusted_interval_high_bp": 4.231602207829614,
+      "bar_a": false,
+      "bar_b": false,
+      "bar_c": false,
+      "bar_d": false,
+      "bar_e": true,
+      "cleared": false,
+      "total_net_1x_before_2019_05_01": -27019.5646183656,
+      "total_net_1x_from_2019_05_01": -4265.170501075858,
+      "total_net_2x_before_2019_05_01": -45570.06461836559,
+      "total_net_2x_from_2019_05_01": -9036.670501075858,
+      "signals_seen": 586,
+      "signals_skipped_in_position": 188,
+      "signals_on_last_bar": 1,
+      "open_at_end": 0,
+      "bar": {
+        "parts": {
+          "a_mean_net_above_zero_in_dollars_and_bp": {
+            "rule": "(a) mean net per trade at 1x costs is above zero in dollars and in basis points of the first leg.",
+            "value": {
+              "dollars": -78.80285924292559,
+              "bp": -14.982780195669656
+            },
+            "passed": false
+          },
+          "b_adjusted_interval_above_zero": {
+            "rule": "(b) the bootstrap interval for mean net dollars at 1x costs lies wholly above zero at the 99.58333% level (adjusted for 12 tries).",
+            "value": [
+              -197.0103654713262,
+              37.22073768261497
+            ],
+            "passed": false
+          },
+          "c_total_net_2x_above_zero": {
+            "rule": "(c) total net at 2x costs is above zero.",
+            "value": -54606.73511944145,
+            "passed": false
+          },
+          "d_best_5pct_at_most_half_of_profit": {
+            "rule": "(d) the best 5% of trades make at most half of total net profit at 1x costs.",
+            "value": null,
+            "passed": false
+          },
+          "e_at_least_100_trades": {
+            "rule": "(e) at least 100 trades.",
+            "value": 397,
+            "passed": true
+          }
+        },
+        "level": 0.9958333333333333,
+        "resamples": 100000,
+        "seed": 0,
+        "adjusted_interval_dollars": [
+          -197.0103654713262,
+          37.22073768261497
+        ],
+        "adjusted_interval_bp": [
+          -34.18257443743298,
+          4.231602207829614
+        ],
+        "cleared": false
+      }
+    }
+  ],
+  "candidates": []
+}

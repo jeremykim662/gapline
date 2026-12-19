@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gapline: a paper-trading terminal</title>
+  <meta name="description" content="Two trading ideas running live on fake money, with every number behind each trade. Neither one makes money.">
+  <link rel="stylesheet" href="static/site.css?v=bb66147c">
+</head>
+<body>
+<!--
+  The website's outer page. It loads Python into the browser, starts the two paper accounts, and keeps
+  both terminal pages open so switching tabs never restarts them. site.js does all of that.
+-->
+<header class="note">
+  <p><b>Demo.</b> Made-up prices and fake money. Python runs in your browser, so reloading starts over.</p>
+  <a href="https://github.com/jeremykim662/gapline">How it works and what I found</a>
+</header>
+<main>
+  <section id="loading" class="loading" aria-live="polite">
+    <h1>Gapline</h1>
+    <p>Two trading ideas, each with its own $1,000 of fake money, trading by themselves. So far neither one makes money, and you can watch why.</p>
+    <div class="bar" id="bar"><span></span></div>
+    <p id="step" class="step">Loading Python (about 20 MB the first time)</p>
+  </section>
+  <iframe id="gap" title="Nasdaq gap terminal" hidden></iframe>
+  <iframe id="how-far" title="How far terminal" hidden></iframe>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"
+        integrity="sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo" crossorigin="anonymous"></script>
+<script src="static/site.js?v=bb66147c"></script>
+</body>
+</html>

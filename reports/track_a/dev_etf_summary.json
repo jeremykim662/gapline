@@ -1,0 +1,230 @@
+{
+  "dataset": "etf",
+  "period": "dev",
+  "note": "Development data. The kill criteria are judged on the holdout; here they decide nothing. Criterion 3 counts development and holdout trades together, so only the development count can be shown.",
+  "panel": {
+    "first_date": "2002-07-30",
+    "last_date": "2023-12-29",
+    "rows": 5393,
+    "first_usable_signal_day": "2003-07-29"
+  },
+  "params": {
+    "window": 250,
+    "pct": 90.0,
+    "max_bars": 5,
+    "target_frac": 0.5,
+    "stop_mult": 2.0,
+    "base_mnq": 10
+  },
+  "counters": {
+    "signals_seen": 573,
+    "signals_skipped_in_position": 178,
+    "signals_on_last_bar": 0,
+    "open_at_end": 0
+  },
+  "all_trades": {
+    "trade_count": 395,
+    "first_trade_entry": "2003-08-06",
+    "last_trade_exit": "2023-12-05",
+    "trades_per_year": 19.34483105390185,
+    "exit_reasons": {
+      "target": 194,
+      "stop": 92,
+      "time": 109
+    },
+    "dollars": {
+      "gross": {
+        "n": 395,
+        "mean": 100.4316845742405,
+        "median": 120.18863997515837,
+        "total": 39670.515406825,
+        "win_rate": 0.5924050632911393,
+        "top5_share": 2.030533059068607
+      },
+      "net_1x": {
+        "n": 395,
+        "mean": 27.425355460316485,
+        "median": 51.48106874226505,
+        "total": 10833.015406825012,
+        "win_rate": 0.5316455696202531,
+        "top5_share": 7.25871699160585
+      },
+      "net_2x": {
+        "n": 395,
+        "mean": -45.580973653607565,
+        "median": -13.667790355283842,
+        "total": -18004.484593174988,
+        "win_rate": 0.48860759493670886,
+        "top5_share": null
+      }
+    },
+    "bootstrap_95_interval_of_mean": {
+      "net_1x": [
+        -121.86265199919124,
+        175.69054866611026
+      ],
+      "net_2x": [
+        -194.63635134755154,
+        102.53931978778465
+      ]
+    },
+    "max_drawdown": {
+      "net_1x": 45689.25318258221,
+      "net_2x": 68040.7531825822
+    },
+    "kill_criteria": {
+      "1_average_net_profit_above_zero": {
+        "rule": "Dead if average net profit per trade (1x costs) is zero or negative.",
+        "value": 27.425355460316485,
+        "passed": true
+      },
+      "2_bootstrap_interval_excludes_zero": {
+        "rule": "Dead if the bootstrap 95% interval for average net profit per trade (1x costs) includes zero.",
+        "value": [
+          -121.86265199919124,
+          175.69054866611026
+        ],
+        "passed": false
+      },
+      "3_at_least_100_trades": {
+        "rule": "Dead if there are fewer than 100 trades across development and holdout.",
+        "value": 395,
+        "passed": true
+      },
+      "4_profit_survives_2x_costs": {
+        "rule": "Dead if total net profit is gone (zero or negative) at 2x costs.",
+        "value": -18004.484593174988,
+        "passed": false
+      },
+      "5_best_5pct_at_most_half_of_profit": {
+        "rule": "Dead if more than half of total net profit (1x costs) comes from the best 5% of trades.",
+        "value": 7.25871699160585,
+        "passed": false
+      }
+    },
+    "basis_points_of_nq_notional": {
+      "gross": {
+        "mean": 1.8469648243861787,
+        "median": 22.40763576714247,
+        "total": 729.5511056325406
+      },
+      "net_1x": {
+        "mean": -9.216623440041023,
+        "median": 9.320477841405078,
+        "total": -3640.566258816204
+      },
+      "net_2x": {
+        "mean": -20.280211704468226,
+        "median": -2.5951822559143647,
+        "total": -8010.683623264949
+      }
+    },
+    "net_by_exit_year": {
+      "2003": {
+        "trades": 5,
+        "net_1x": -1582.5556932742202,
+        "net_2x": -1876.5556932742202
+      },
+      "2004": {
+        "trades": 16,
+        "net_1x": -806.3853633248195,
+        "net_2x": -1817.3853633248195
+      },
+      "2005": {
+        "trades": 11,
+        "net_1x": -34.8929039985494,
+        "net_2x": -675.3929039985494
+      },
+      "2006": {
+        "trades": 24,
+        "net_1x": -1349.6989275534152,
+        "net_2x": -2726.698927553415
+      },
+      "2007": {
+        "trades": 27,
+        "net_1x": -2909.1647120671896,
+        "net_2x": -4470.66471206719
+      },
+      "2008": {
+        "trades": 28,
+        "net_1x": 1421.5430800388376,
+        "net_2x": -111.45691996116216
+      },
+      "2009": {
+        "trades": 11,
+        "net_1x": -3827.4969212113556,
+        "net_2x": -4418.496921211356
+      },
+      "2010": {
+        "trades": 12,
+        "net_1x": -373.3319283567164,
+        "net_2x": -1093.3319283567164
+      },
+      "2011": {
+        "trades": 29,
+        "net_1x": -2007.2745178807136,
+        "net_2x": -3853.7745178807136
+      },
+      "2012": {
+        "trades": 13,
+        "net_1x": 1188.011548720271,
+        "net_2x": 330.0115487202711
+      },
+      "2013": {
+        "trades": 19,
+        "net_1x": -265.4390576824951,
+        "net_2x": -1519.439057682495
+      },
+      "2014": {
+        "trades": 21,
+        "net_1x": 3929.6516445291263,
+        "net_2x": 2498.6516445291263
+      },
+      "2015": {
+        "trades": 26,
+        "net_1x": -1252.5790260774074,
+        "net_2x": -3139.5790260774074
+      },
+      "2016": {
+        "trades": 19,
+        "net_1x": -7295.46049537755,
+        "net_2x": -8720.460495377549
+      },
+      "2017": {
+        "trades": 16,
+        "net_1x": -6418.221232744747,
+        "net_2x": -7672.221232744747
+      },
+      "2018": {
+        "trades": 27,
+        "net_1x": -3626.0560088854363,
+        "net_2x": -5997.556008885435
+      },
+      "2019": {
+        "trades": 8,
+        "net_1x": -661.4567362317798,
+        "net_2x": -1400.9567362317798
+      },
+      "2020": {
+        "trades": 31,
+        "net_1x": 15311.787403990087,
+        "net_2x": 12604.287403990087
+      },
+      "2021": {
+        "trades": 12,
+        "net_1x": -6911.139706772147,
+        "net_2x": -8103.639706772147
+      },
+      "2022": {
+        "trades": 21,
+        "net_1x": 28445.15987387093,
+        "net_2x": 26276.15987387093
+      },
+      "2023": {
+        "trades": 19,
+        "net_1x": -141.9849128856904,
+        "net_2x": -2115.9849128856904
+      }
+    }
+  }
+}
