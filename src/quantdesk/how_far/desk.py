@@ -1,45 +1,36 @@
 """The How Far desk: plays past hours one after another and trades a paper account on them.
 
-One step is one hour. At the start of a step the forecast for that hour is known and the rule decides
-whether to trade. When the hour is over, its bar is revealed and any trade is settled. No page has to
-be open. "Paper" means the money is a number in this program's memory and nothing else.
+One step is one hour: its bar is revealed and the next hour's forecast appears. Trading happens once a
+day. At the close, the straddle bought the day before is settled, and the rule decides whether to buy a
+new one for the next day. No page has to be open. "Paper" means the money is a number in this program's
+memory and nothing else.
 """
 
-import json
-from pathlib import Path
-
-from quantdesk.backtest.costs import CostModel
-from quantdesk.config import REPORTS_DIR
-from quantdesk.how_far import feed as feeds
-from quantdesk.how_far.rule import BIG_MOVE, SYMBOL, WIDE_HOUR, finish_trade, plan_trade
+from quantdesk.how_far.straddle import DOLLARS_PER_POINT, finish, pays, total_cost, worth_buying
 from quantdesk.terminal.account import START_BALANCE, Account
-from quantdesk.terminal.paper import EMPTY_ACCOUNT, OrderError
 from quantdesk.terminal.state import checked_speed
 
 SECONDS_PER_HOUR = 5.0  # real seconds one past hour takes, to begin with
 BARS_SHOWN = 24  # a little over three days
 TRADES_SHOWN = 40
 MAX_CATCH_UP = 5  # after a long sleep, play at most this many hours at once
-SUMMARY_PATH = REPORTS_DIR / "how_far" / "dev_summary.json"
 
 
 class HowFarDesk:
     """Everything behind the How Far tab."""
 
     def __init__(self, feed: dict, seconds_per_hour: float = SECONDS_PER_HOUR, auto: bool = True,
-                 start_balance: float = START_BALANCE, cost_model: CostModel | None = None,
-                 summary_path: Path = SUMMARY_PATH):
+                 start_balance: float = START_BALANCE):
         """Start at the first forecast with a fresh paper account."""
         self.bars = feed["bars"]
         self.forecasts = feed["forecasts"]
-        self.bar_at = feeds.bars_by_hour(feed)
+        self.day_at = {day["session"]: day for day in feed["days"]}
         self.place = {(bar["session"], bar["clock_hour"]): i for i, bar in enumerate(self.bars)}
         self.width_of = {(f["session"], f["next_hour"]): f["w"] for f in self.forecasts}
-        self.cost_model = cost_model or CostModel()
         self.seconds_per_hour = checked_speed(seconds_per_hour)
         self.auto, self.paused = bool(auto), False
         self.account = Account(start_balance)
-        self.summary = json.loads(summary_path.read_text()) if summary_path.exists() else None
+        self.test = feed.get("test")
         self._hour_started_at = None
         self.fraction = 0.0
         self._start_from_the_beginning()
@@ -47,8 +38,9 @@ class HowFarDesk:
     def _start_from_the_beginning(self) -> None:
         """Go back to the first forecast with no trades."""
         self.now = 0  # which forecast is being played
-        self.trades, self.plan, self.flags = [], None, 0
-        self._decide()
+        self.day = None  # the last finished day, which the rule has decided on
+        self.held = None  # the day whose straddle we hold
+        self.trades, self.flags = [], 0
 
     # ---- time ----
 
@@ -58,15 +50,14 @@ class HowFarDesk:
         return self.now >= len(self.forecasts)
 
     def step(self) -> None:
-        """Let the hour end: reveal its bar, settle the trade, then decide about the next hour."""
+        """Let the hour end and reveal its bar. If that was the day's last hour, trade at the close."""
         if self.finished:
             return
-        forecast = self.forecasts[self.now]
-        if self.plan is not None:
-            self._settle(forecast)
+        session = self.forecasts[self.now]["session"]
         self.now += 1
         self.fraction = 0.0
-        self._decide()
+        if self.finished or self.forecasts[self.now]["session"] != session:
+            self._close_of_day(session)
 
     def advance(self, now: float) -> None:
         """Bring the desk up to real time `now`, in seconds. While paused, no time passes."""
@@ -86,31 +77,26 @@ class HowFarDesk:
 
     # ---- trading ----
 
-    def _decide(self) -> None:
-        """Apply the rule to the forecast now on screen, and open the trade if auto-trading is on."""
-        self.plan = None
-        if self.finished:
-            return
-        plan = plan_trade(self.forecasts[self.now])
-        if plan is None:
+    def _close_of_day(self, session: str) -> None:
+        """Settle the straddle that ends today, then decide whether to buy one for tomorrow."""
+        if self.held is not None and session >= self.held["next_session"]:
+            trade = finish(self.held)
+            self.account.record(trade["net"])
+            self.trades.append({**trade, "balance_after": self.account.balance})
+            self.held = None
+        self.day = self.day_at.get(session)
+        if self.day is None or not worth_buying(self.day):
             return
         self.flags += 1
-        if self.auto and not self.account.is_empty:
-            self.plan = plan
+        if self.auto and self.held is None and self._can_afford(self.day):
+            self.held = self.day
 
-    def _settle(self, forecast: dict) -> None:
-        """Close the open trade against the hour that just ended and bank it after costs."""
-        trade = finish_trade(self.plan, forecast, self.bar_at[(forecast["session"], forecast["next_hour"])])
-        net = trade.gross - self.cost_model.trade_cost(trade)
-        self.account.record(net)
-        trade.meta.update(net=round(net, 2), balance_after=self.account.balance)
-        self.trades.append(trade)
-        self.plan = None
+    def _can_afford(self, day: dict) -> bool:
+        """Options are paid for in full, so the account must hold the whole price."""
+        return self.account.balance >= total_cost(day)
 
     def set_auto(self, on: bool) -> None:
-        """Switch automatic trading on or off. A trade already open still runs to the end of its hour."""
-        if on and self.account.is_empty:
-            raise OrderError(EMPTY_ACCOUNT)
+        """Switch automatic trading on or off. A straddle already bought still runs to its close."""
         self.auto = bool(on)
 
     def start_over(self) -> None:
@@ -130,45 +116,48 @@ class HowFarDesk:
                       "played": self.now, "total": len(self.forecasts)},
             "forecast": forecast,
             "bars": self._bars_view(),
-            "decision": self._decision_view(forecast),
+            "decision": self._decision_view(),
             "account": self._account_view(),
-            "trades": [trade_row(trade) for trade in self.trades[:-TRADES_SHOWN - 1:-1]],
-            "test": self.summary,
+            "trades": self.trades[:-TRADES_SHOWN - 1:-1],
+            "test": self.test,
         }
 
     def _bars_view(self) -> list[dict]:
-        """The latest finished bars, each with the width the model gave it beforehand and any trade on it."""
+        """The latest finished bars, each with the width the model gave it beforehand.
+
+        `bought` marks the bars at whose close a straddle was bought.
+        """
         last = self.forecasts[min(self.now, len(self.forecasts) - 1)]
         hour = last["next_hour"] if self.finished else last["clock_hour"]
         end = self.place[(last["session"], hour)] + 1
-        traded = {(t.meta["session"], t.meta["hour"]): t.meta for t in self.trades[-BARS_SHOWN:]}
+        bought = {trade["session"] for trade in self.trades[-BARS_SHOWN:]}
+        if self.held is not None:
+            bought.add(self.held["session"])
         shown = []
-        for bar in self.bars[max(0, end - BARS_SHOWN):end]:
-            key = (bar["session"], bar["clock_hour"])
-            trade = traded.get(key)
-            shown.append({**bar, "w": self.width_of.get(key), "side": trade["side"] if trade else None,
-                          "net": trade["net"] if trade else None})
+        for i in range(max(0, end - BARS_SHOWN), end):
+            bar = self.bars[i]
+            last_of_day = i + 1 == len(self.bars) or self.bars[i + 1]["session"] != bar["session"]
+            shown.append({**bar, "w": self.width_of.get((bar["session"], bar["clock_hour"])),
+                          "bought": last_of_day and bar["session"] in bought})
         return shown
 
-    def _decision_view(self, forecast: dict | None) -> dict:
-        """What the rule said about this hour, and why."""
-        if forecast is None:
-            return {"state": "finished", "checks": []}
-        wanted = plan_trade(forecast)
-        state = "none" if wanted is None else "open" if self.plan else "empty" if self.account.is_empty else "off"
-        view = {
-            "state": state,
-            "checks": [
-                {"name": "Last hour was big", "value": abs(forecast["m"]), "needs": BIG_MOVE,
-                 "pass": abs(forecast["m"]) >= BIG_MOVE},
-                {"name": "Next hour looks wide", "value": forecast["w"], "needs": WIDE_HOUR,
-                 "pass": forecast["w"] >= WIDE_HOUR},
-            ],
-        }
-        if wanted is not None:
-            ends = ("up", "down") if wanted.side == "buy" else ("down", "up")
-            view.update(side=wanted.side, symbol=SYMBOL, entry=wanted.entry, target=wanted.target, stop=wanted.stop,
-                        target_odds=forecast[ends[0]]["touch"], stop_odds=forecast[ends[1]]["touch"])
+    def _decision_view(self) -> dict:
+        """What the rule decided at the last close, and why. The next close is never sent to the page."""
+        day = self.held or self.day
+        if day is None:
+            return {"state": "finished" if self.finished else "waiting"}
+        if self.held is not None:
+            state = "open"
+        elif not worth_buying(day):
+            state = "none"
+        else:
+            state = "short" if not self._can_afford(day) else "off"
+        reach = total_cost(day) / DOLLARS_PER_POINT
+        view = {"state": state, "session": day["session"], "until": day["next_session"], "close": day["close"],
+                "cost": total_cost(day), "expected": day["expected"], "vix1d": day["vix1d"],
+                "below": day["close"] - reach, "above": day["close"] + reach}
+        if state == "open" and not self.finished:
+            view["pays_now"] = pays(day, self.forecasts[self.now]["price"])
         return view
 
     def _account_view(self) -> dict:
@@ -177,12 +166,6 @@ class HowFarDesk:
         return {
             "start": account.start_balance, "balance": account.balance, "made": round(account.money_generated, 2),
             "made_percent": account.money_generated_percent, "trades": account.trades, "wins": account.wins,
-            "flags": self.flags, "max_drawdown": account.max_drawdown, "empty": account.is_empty, "auto": self.auto,
+            "flags": self.flags, "max_drawdown": account.max_drawdown, "auto": self.auto,
             "history": account.history,
         }
-
-
-def trade_row(trade) -> dict:
-    """One finished trade for the list on the page."""
-    keep = ("session", "hour", "side", "entry", "exit", "net", "balance_after")
-    return {**{name: trade.meta[name] for name in keep}, "reason": trade.exit_reason}

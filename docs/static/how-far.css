@@ -113,13 +113,10 @@ th:first-child, td:first-child { padding-left: 0; text-align: left; }
 .facts dd { font-size: 13px; text-align: right; }
 .problem { font-weight: 600; }
 #restart { width: 100%; margin-top: 12px; }
-.checks { margin: 8px 0; }
-.checks td { font-size: 13px; }
-.checks td:first-child { font-family: var(--sans); }
+#decision-facts { margin-top: 8px; }
 .trades { display: flex; flex: 1 1 200px; flex-direction: column; min-height: 200px; border-bottom: 0; }
 .scroll { flex: 1 1 0; min-height: 0; margin-top: 4px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 .trades th { position: sticky; top: 0; background: var(--ink); }
-.trades td:nth-child(n + 2):nth-child(-n + 3) { font-family: var(--sans); }
 
 /* ---- the working ---- */
 

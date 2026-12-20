@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from quantdesk.how_far import feed as feeds
 from quantdesk.how_far.desk import HowFarDesk
 from quantdesk.how_far.rule import Plan, how_it_ended, plan_trade
+from quantdesk.how_far.straddle import finish, worth_buying
 from quantdesk.how_far.run import all_trades, interval_by_day, paper_account, summarise
-from quantdesk.terminal.paper import OrderError
 from quantdesk.terminal.server import create_app
 
 HOURS = ["09:30", "10:30", "11:30", "12:30"]
@@ -32,15 +32,42 @@ def made_up_feed(days=3, m=1.5, w=1.2, close=104.0, high=105.0, low=99.0):
             bars.append({"session": session, "clock_hour": hour, "open": 100.0, "high": high, "low": low, "close": close})
         for hour, following in zip(HOURS, HOURS[1:]):
             forecasts.append(forecast(session, hour, following, m, w))
-    return {"bars": bars, "forecasts": forecasts}
+    return {"bars": bars, "forecasts": forecasts, "days": [straddle(day) for day in range(1, days)]}
+
+
+def straddle(day, price=300.0, expected=400.0, close=5000.0, next_close=5050.0):
+    """One day's straddle. Its cost is $7 on top of the price, and it pays $10 for each point moved."""
+    return {"session": f"2025-01-{day:02}", "next_session": f"2025-01-{day + 1:02}", "close": close,
+            "next_close": next_close, "vix1d": 12.0, "price": price, "cost": 7.0, "expected": expected}
 
 
 @pytest.fixture
-def desk(tmp_path):
-    return HowFarDesk(made_up_feed(), seconds_per_hour=10, summary_path=tmp_path / "none.json")
+def desk():
+    """Three days: it buys at the first close (pays $500) and at the second (pays $500)."""
+    return HowFarDesk(made_up_feed(), seconds_per_hour=10)
 
 
-# ---- the rule ----
+def play(desk, hours):
+    """Let this many hours pass."""
+    for _ in range(hours):
+        desk.step()
+    return desk.snapshot()
+
+
+# ---- the straddle ----
+
+
+def test_it_buys_only_when_it_expects_more_than_the_full_cost():
+    assert worth_buying(straddle(1, price=300, expected=307.01))
+    assert not worth_buying(straddle(1, price=300, expected=307))
+
+
+@pytest.mark.parametrize("next_close, net", [(5050.0, 193), (4950.0, 193), (5000.0, -307)])
+def test_up_and_down_pay_the_same_and_the_cost_is_the_most_it_can_lose(next_close, net):
+    assert finish(straddle(1, next_close=next_close))["net"] == net
+
+
+# ---- the first version: the direction rule, kept as the record of its test ----
 
 
 def test_the_rule_follows_the_last_hour_only_when_both_checks_pass():
@@ -68,20 +95,42 @@ def test_how_trades_end(side, high, low, expected):
 # ---- the desk ----
 
 
-def test_the_result_is_hidden_until_the_hour_is_over(desk):
-    before = desk.snapshot()
-    assert before["decision"]["state"] == "open" and before["account"]["trades"] == 0
-    assert before["bars"][-1]["clock_hour"] == "09:30"
-    desk.step()
-    after = desk.snapshot()
-    assert after["bars"][-1]["clock_hour"] == "10:30"
-    assert after["account"]["made"] == pytest.approx((104 - 100) * 5 - 4.50)
+def test_it_buys_at_the_close_and_settles_at_the_next_one(desk):
+    assert desk.snapshot()["decision"] == {"state": "waiting"}
+    assert play(desk, 2)["decision"]["state"] == "waiting"
+    bought = play(desk, 1)
+    assert bought["decision"]["state"] == "open" and bought["decision"]["cost"] == 307
+    assert (bought["decision"]["below"], bought["decision"]["above"]) == (4969.3, 5030.7)
+    assert [bar["bought"] for bar in bought["bars"]][-2:] == [True, False]  # the first day's last bar
+    assert play(desk, 2)["account"]["trades"] == 0
+    assert play(desk, 1)["account"]["made"] == 193
+
+
+def test_the_page_is_never_sent_how_a_held_straddle_ends(desk):
+    other = made_up_feed()
+    other["days"][0]["next_close"] = 1234.5
+    changed = HowFarDesk(other, seconds_per_hour=10)
+    for _ in range(6):
+        assert changed.snapshot() == desk.snapshot()
+        changed.step(), desk.step()
+    assert changed.snapshot() != desk.snapshot()
+
+
+def test_it_skips_a_day_that_costs_too_much_and_one_it_cannot_afford():
+    feed = made_up_feed(days=4)
+    feed["days"][0].update(expected=100.0)
+    feed["days"][1].update(price=2000.0, expected=3000.0)
+    desk = HowFarDesk(feed, seconds_per_hour=10)
+    assert play(desk, 3)["decision"]["state"] == "none"
+    assert play(desk, 3)["decision"]["state"] == "short"
+    assert play(desk, 3)["decision"]["state"] == "open"
+    assert desk.flags == 2 and desk.account.trades == 0
 
 
 def test_changing_the_coming_hour_changes_nothing_on_screen_now(desk):
     other = made_up_feed()
     other["bars"][1].update(high=999.0, low=1.0, close=500.0)
-    assert HowFarDesk(other, seconds_per_hour=10, summary_path=Path("none")).snapshot() == desk.snapshot()
+    assert HowFarDesk(other, seconds_per_hour=10).snapshot() == desk.snapshot()
 
 
 def test_the_clock_plays_hours_and_pausing_holds_it(desk):
@@ -101,41 +150,28 @@ def test_the_clock_plays_hours_and_pausing_holds_it(desk):
 def test_it_stops_at_the_last_hour_and_can_start_over(desk):
     for _ in range(20):
         desk.step()
-    assert desk.finished and desk.account.trades == 9
+    assert desk.finished and desk.account.trades == 2 and desk.snapshot()["decision"] == {"state": "finished"}
     assert desk.snapshot()["bars"][-1]["clock_hour"] == "12:30"
     desk.start_over()
-    assert desk.now == 0 and desk.account.balance == 1000 and desk.plan is not None
+    assert desk.now == 0 and desk.account.balance == 1000 and desk.held is None and not desk.trades
 
 
-def test_with_auto_off_flags_are_counted_but_not_traded(desk):
+def test_with_auto_off_a_held_straddle_still_ends_but_no_new_one_is_bought(desk):
+    play(desk, 3)
     desk.set_auto(False)
-    desk.step()  # the trade already open still finishes
-    desk.step()
-    assert desk.account.trades == 1 and desk.flags == 3
-    assert desk.snapshot()["decision"]["state"] == "off"
+    later = play(desk, 3)
+    assert later["account"]["trades"] == 1 and later["account"]["flags"] == 2
+    assert later["decision"]["state"] == "off"
 
 
-def test_an_empty_account_stops_trading(tmp_path):
-    losing = HowFarDesk(made_up_feed(close=91.0, low=90.5), start_balance=40, summary_path=tmp_path / "none.json")
-    losing.step()
-    assert losing.account.is_empty
-    losing.step()
-    assert losing.account.trades == 1 and losing.snapshot()["decision"]["state"] == "empty"
-    losing.set_auto(False)
-    with pytest.raises(OrderError):
-        losing.set_auto(True)
+# ---- the direction rule's test run ----
 
 
-# ---- the test run ----
-
-
-def test_the_run_and_the_desk_agree(desk):
+def test_the_run_adds_up_the_trades():
     feed = made_up_feed()
-    while not desk.finished:
-        desk.step()
     trades = all_trades(feed)
-    assert trades["net"].round(2).tolist() == [trade.meta["net"] for trade in desk.trades]
-    assert paper_account(trades["net"])["balance"] == desk.account.balance
+    assert trades["net"].round(2).tolist() == [15.5] * 9
+    assert paper_account(trades["net"])["balance"] == 1139.5
     assert summarise(feed)[0]["supported"] is True
 
 
@@ -157,6 +193,14 @@ def test_days_after_the_allowed_ones_are_refused(tmp_path):
     feed["bars"][-1]["session"] = "2026-06-18"
     (tmp_path / "feed.json").write_text(json.dumps(feed))
     with pytest.raises(ValueError, match="2026-06-17"):
+        feeds.load_feed(tmp_path / "feed.json")
+
+
+def test_a_file_from_before_the_straddles_says_how_to_remake_it(tmp_path):
+    feed = made_up_feed()
+    del feed["days"]
+    (tmp_path / "feed.json").write_text(json.dumps(feed))
+    with pytest.raises(feeds.FeedMissing, match="howfar.export"):
         feeds.load_feed(tmp_path / "feed.json")
 
 
@@ -191,9 +235,9 @@ def test_without_forecasts_gapline_still_works_and_the_tab_says_why():
 
 def test_the_two_accounts_are_separate_and_both_totals_are_on_offer(desk):
     client = TestClient(create_app(clock=lambda: 1.0, how_far=desk))
-    desk.step()
+    play(desk, 6)
     both = client.get("/api/accounts").json()
-    assert both["how_far"] == {"start": 1000, "made": 15.5, "trades": 1}
+    assert both["how_far"] == {"start": 1000, "made": 193, "trades": 1}
     assert both["gap"] == {"start": 1000, "made": 0, "trades": 0}
     for page in ("/", "/how-far"):
         assert 'data-account="gap"' in client.get(page).text and 'data-account="how_far"' in client.get(page).text

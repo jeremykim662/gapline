@@ -14,7 +14,6 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, StrictBool
 
 from quantdesk.how_far.desk import HowFarDesk
-from quantdesk.terminal.paper import OrderError
 
 NOT_READY = "The How Far forecasts are not saved on this computer yet."
 
@@ -60,10 +59,7 @@ def add_how_far(app: FastAPI, desk: HowFarDesk | None, clock: Callable[[], float
 
     @app.post("/api/how-far/auto")
     async def how_far_auto(request: Switch):
-        try:
-            ready().set_auto(request.on)
-        except OrderError as refused:
-            raise HTTPException(status_code=409, detail=str(refused))
+        ready().set_auto(request.on)
         return desk.snapshot()
 
     @app.post("/api/how-far/restart")

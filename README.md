@@ -21,21 +21,22 @@ Spoiler: they don't make money. But now I can show you exactly why.
 
 **Nasdaq gap.** The Nasdaq usually moves in step with the S&P 500 and Treasury bonds. When it suddenly moves way more than those two say it should, bet that the gap closes. It buys one and sells the other, so it doesn't care if the whole market goes up or down.
 
-**How far.** After a big hour, the next hour is usually big too. You can't tell which way, but you can guess how far. Wider bars mean the model expected a bigger hour. Since the model only knows size, I had to add a separate guess for direction (follow the last hour), and that guess is what trades.
+**How far.** After a big hour, the next hour is usually big too. You can't tell which way, but you can guess how far. Wider bars mean the model expected a bigger hour. First I added a separate guess for direction (follow the last hour) and traded that. It lost. So now it buys a **straddle** instead: two options, one that pays if the market goes up and one that pays if it goes down. It doesn't matter which way, the move just has to be bigger than what the options cost.
 
 ## 📊 Results
 
 On real past prices, after trading costs:
 
-| | Nasdaq gap (daily version) | How far (direction rule) |
-|---|---|---|
-| Years tested | 2003 to 2023 | Sep 2024 to Jun 2026 |
-| Trades | 395 | 529 |
-| Average trade | +$27 | −$5.28 |
-| Likely range | −$122 to +$176 | −$13 to +$3 |
-| Verdict | ❌ Can't tell it from luck | ❌ No edge |
+| | Nasdaq gap (daily version) | How far, guessing direction | How far, buying straddles |
+|---|---|---|---|
+| Years tested | 2003 to 2023 | Sep 2024 to Jun 2026 | May 2022 to Jun 2026 |
+| Trades | 395 | 529 | 398 |
+| Average trade | +$27 | −$5.28 | −$65 |
+| Likely range | −$122 to +$176 | −$13 to +$3 | −$90 to −$38 |
+| Verdict | ❌ Can't tell it from luck | ❌ No edge | ❌ Lost money |
 
 - 🎲 That +$27 looks nice until you see that it lost money in 16 of the 21 years. If costs are twice what I assumed, it turns into −$46.
+- 🎯 The straddle prices are my estimate from [VIX1D](https://www.cboe.com/insights/posts/what-the-vix-and-vix-1-d-indices-attempt-to-measure-and-how-they-differ), not real quotes. If real options were 15% cheaper, the average trade would be +$8 (likely range −$12 to +$30), so that still doesn't beat luck. The bigger problem: the option market guessed the size of the next day better than my model did.
 - 🔧 I also tried 11 other versions of the Nasdaq gap idea. None of them passed.
 - 💸 I ran the fast 5-minute version through 500 made-up markets. It lost money in all 500. It makes about $1.59 a trade and pays $12 in costs.
 
@@ -52,7 +53,7 @@ It's really easy to fool yourself with this stuff, so there are rules:
 
 GitHub can only host plain files, so there's no server. The page loads Python into your browser and runs the same trading code I run on my computer. The first load takes a bit because of that.
 
-The prices on the site are **made up**. My own copy of the How far tab replays real S&P 500 hours, but that data isn't mine to share. So what you see there shows how the strategies work, not how they'd do in real life. The table above is the real answer.
+The prices on the site are **made up**. My own copy of the How far tab replays real S&P 500 hours (with estimated option prices), but that data isn't mine to share. So what you see there shows how the strategies work, not how they'd do in real life. The table above is the real answer.
 
 ## 🚀 Run it yourself
 
@@ -81,7 +82,7 @@ Then open http://127.0.0.1:8765. The How far tab needs a price file that isn't i
 | Path | What it is |
 |---|---|
 | `src/quantdesk/terminal/` | The terminal: fake market, entry checks, paper account |
-| `src/quantdesk/how_far/` | The How far tab and its direction rule |
+| `src/quantdesk/how_far/` | The How far tab: the straddle trade, and the old direction rule |
 | `src/quantdesk/track_a/` | The daily Nasdaq gap test on real prices |
 | `src/quantdesk/backtest/` | Trades, costs and the statistics |
 | `web/` | The parts only the website needs |

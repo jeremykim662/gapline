@@ -21,8 +21,8 @@
 
   async function start() {
     const files = Promise.all([
-      download("gapline.zip?v=bb66147c").then((answer) => answer.arrayBuffer()),
-      download("made_up_hours.json?v=bb66147c").then((answer) => answer.text()),
+      download("gapline.zip?v=f18d7778").then((answer) => answer.arrayBuffer()),
+      download("made_up_hours.json?v=f18d7778").then((answer) => answer.text()),
     ]);
     const python = await loadPyodide();
     progress("Loading the math libraries", 45);
@@ -41,7 +41,7 @@ BrowserGapline(json.loads(hours), seed)
 `);
     setInterval(() => gapline.tick(), 500);
     TABS.forEach(function (name) {
-      el(name).src = name + ".html?v=bb66147c";
+      el(name).src = name + ".html?v=f18d7778";
       el(name).hidden = false;
     });
     el("loading").hidden = true;

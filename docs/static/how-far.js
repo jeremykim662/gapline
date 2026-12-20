@@ -19,7 +19,6 @@
   const balance = (value) => (value < 0 ? MINUS : "") + "$" + fixed(value, 2);
   const percent = (share, places = 0) => (share * 100).toFixed(places) + "%";
   const price = (value) => fixed(value, 0);
-  const way = (side) => (side === "buy" ? "▲ Up" : "▼ Down");
 
   function dayWords(session) {
     return new Date(session + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
@@ -108,23 +107,27 @@
     }));
   }
 
-  function showDecision(decision, forecast) {
-    const side = decision.side === "buy" ? "up" : "down";
+  function showDecision(decision) {
     const titles = {
-      finished: "No more hours", none: "No trade this hour", open: "Trading " + side + ": 1 " + decision.symbol,
-      off: "Would trade " + side + ", but auto-trade is off", empty: "Would trade " + side + ", but the account is empty",
+      finished: "No more days", waiting: "First decision at today's close", none: "No trade today",
+      open: "Holding 1 straddle until the close", off: "Would have bought, but auto-trade was off",
+      short: "Would have bought, but can't afford it",
+    };
+    const reasons = {
+      waiting: "Once a day, it compares what two options cost with what it expects them to pay.",
+      none: "At the last close, the options cost more than it expected them to pay.",
+      open: "Two options, one up and one down. They pay if today ends far enough from " + fixed(decision.close || 0, 0) + ", either way.",
     };
     put("decision", titles[decision.state]);
-    put("decision-why", decision.state === "finished" ? "" : decision.side
-      ? "The last hour went " + side + " and both checks passed, so the rule follows it."
-      : "Both checks have to pass.");
-    el("checks").replaceChildren(...decision.checks.map((check) =>
-      tableRow([check.name, fixed(check.value, 2) + " of " + fixed(check.needs, 2), check.pass ? "Yes" : ["No", "quiet"]])));
-    el("levels").hidden = !decision.side;
-    if (decision.side) {
-      put("target", fixed(decision.target, 2) + "  " + percent(decision.target_odds) + " odds");
-      put("stop", fixed(decision.stop, 2) + "  " + percent(decision.stop_odds) + " odds");
+    put("decision-why", reasons[decision.state] || "");
+    if (!decision.session) {
+      facts("decision-facts", []);
+      return;
     }
+    const rows = [["Expected to pay", balance(decision.expected)], ["Costs, fees included", balance(decision.cost)]];
+    if (decision.state !== "none") rows.push(["Makes money below", fixed(decision.below, 0)], ["Or above", fixed(decision.above, 0)]);
+    if (decision.pays_now !== undefined) rows.push(["Would pay right now", balance(decision.pays_now)]);
+    facts("decision-facts", rows);
   }
 
   function showAccount(account) {
@@ -132,11 +135,10 @@
     put("made-words", account.made < 0 ? "lost so far" : "made so far");
     put("balance-now", balance(account.balance));
     put("restart", "Start over with $" + fixed(account.start, 0));
-    put("trade-count", account.trades + " of " + account.flags + " flagged");
+    put("trade-count", account.trades + " of " + account.flags + " wanted");
     put("win-count", account.trades ? account.wins + " (" + percent(account.wins / account.trades) + ")" : "0");
     put("drawdown", balance(account.max_drawdown));
-    if (account.empty) put("account-problem", "The account is empty, so trading has stopped. Start over to try again.");
-    else if (!busy) put("account-problem", "");
+    if (!busy) put("account-problem", "");
     if (!busy) el("auto").checked = account.auto;
     drawBalance([account.start, ...account.history], account.start);
   }
@@ -181,8 +183,7 @@
     el("no-trades").hidden = trades.length > 0;
     el("trades-table").hidden = !trades.length;
     el("trades").replaceChildren(...trades.map((trade) => tableRow([
-      trade.session.slice(2) + " " + trade.hour, way(trade.side), { target: "Target", stop: "Stop", "hour end": "Hour end" }[trade.reason],
-      money(trade.net)])));
+      trade.session, balance(trade.cost), balance(trade.paid_out), money(trade.net)])));
   }
 
   function showTest(test) {
@@ -190,12 +191,14 @@
       put("test-words", "Not tested yet.");
       return;
     }
-    put("test-words", test.supported ? "It made money after costs on every past hour we have." : "No edge shown. On average it lost after costs, but zero is inside the likely range.");
+    const each = (result) => money(result.mean);
+    put("test-words", "Not with this model. The option market guessed the size of a day better than it did, so its picks did no better than buying every day.");
     facts("step-test", [
-      ["Trades tested", test.trades + " on " + test.days + " days"],
-      ["Before costs, each", money(test.mean_gross)],
-      ["After costs, each", money(test.mean_net)],
-      ["Likely range", money(test.net_interval[0]) + " to " + money(test.net_interval[1])],
+      ["Trades tested", test.full_price.rule.trades + " over " + test.days.toLocaleString("en-US") + " days"],
+      ["Average trade", each(test.full_price.rule)],
+      ["Buying every day", each(test.full_price.buy_every_day)],
+      ["If 15% cheaper", each(test.low_price.rule)],
+      ["Its likely range", money(test.low_price.rule.interval[0]) + " to " + money(test.low_price.rule.interval[1])],
     ]);
   }
 
@@ -204,7 +207,7 @@
   function barWords(bar) {
     const lines = [dayWords(bar.session) + ", " + bar.clock_hour, "Open  " + fixed(bar.open, 2) + "   High " + fixed(bar.high, 2),
       "Close " + fixed(bar.close, 2) + "   Low  " + fixed(bar.low, 2), bar.w === null ? "No forecast for this hour" : "Expected width " + fixed(bar.w, 2)];
-    if (bar.side) lines.push("Traded " + (bar.side === "buy" ? "up" : "down") + ", " + money(bar.net));
+    if (bar.bought) lines.push("Bought a straddle at this close");
     return lines.join("\n");
   }
 
@@ -216,11 +219,10 @@
       up: [price(forecast.up.level), percent(forecast.up.touch) + " touch"],
       down: [price(forecast.down.level), percent(forecast.down.touch) + " touch"],
     };
-    const side = state.decision.state === "open" ? state.decision.side : null;
-    chart.show({ bars: state.bars, forecast: forecast, words: words, side: side });
+    chart.show({ bars: state.bars, forecast: forecast, words: words });
     el("bar-rows").replaceChildren(...state.bars.slice().reverse().map((bar) => tableRow([
       dayWords(bar.session), bar.clock_hour, fixed(bar.open, 2), fixed(bar.high, 2), fixed(bar.low, 2), fixed(bar.close, 2),
-      bar.w === null ? "none" : fixed(bar.w, 2), bar.side ? way(bar.side) + " " + money(bar.net) : ""])));
+      bar.w === null ? "none" : fixed(bar.w, 2), bar.bought ? "Bought a straddle" : ""])));
   }
 
   function chooseView(name) {
@@ -235,7 +237,7 @@
     latest = state;
     showClock(state.clock);
     showForecast(state.forecast);
-    showDecision(state.decision, state.forecast);
+    showDecision(state.decision);
     showAccount(state.account);
     showTrades(state.trades, state.account.trades);
     showTest(state.test);

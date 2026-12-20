@@ -2,7 +2,7 @@
 //
 // How to read it: up is price, left to right is time, and a bar's width is the width the model gave
 // that hour BEFORE it happened (1 = a normal hour). Hollow bars went up, solid bars went down.
-// The dashed box is the range the model expects for the next hour. A triangle marks a trade.
+// The dashed box is the range the model expects for the next hour. A diamond marks a close where a straddle was bought.
 
 const Bars = (function () {
   "use strict";
@@ -72,13 +72,10 @@ const Bars = (function () {
         pen.lineTo(x2, y2);
         pen.stroke();
       };
-      const mark = function (side, centre) {
-        const way = side === "buy" ? -1 : 1;
+      const mark = function (centre) {
         pen.fillStyle = text;
         pen.beginPath();
-        pen.moveTo(centre, floor + 5 * way);
-        pen.lineTo(centre - 5, floor - 4 * way);
-        pen.lineTo(centre + 5, floor - 4 * way);
+        [[0, -6], [5, 0], [0, 6], [-5, 0]].forEach(([right, down]) => pen.lineTo(centre + right, floor + down));
         pen.fill();
       };
 
@@ -111,7 +108,7 @@ const Bars = (function () {
         pen.fillRect(left, bodyTop, size, tall);
         pen.lineWidth = 1.5;
         pen.strokeRect(left + 0.75, bodyTop + 0.75, Math.max(0.5, size - 1.5), Math.max(0.5, tall - 1.5));
-        if (bar.side) mark(bar.side, middle);
+        if (bar.bought) mark(middle);
         if (at.newDay && left - taken > 64) { // no room: leave this day out
           pen.fillStyle = dim;
           pen.fillText(dayName(bar.session), left, height - 14);
@@ -121,7 +118,7 @@ const Bars = (function () {
       });
 
       if (!scene.box) return;
-      const left = x(scene.box.left), size = scene.box.size * unit, middle = left + size / 2;
+      const left = x(scene.box.left), size = scene.box.size * unit;
       const high = y(forecast.up.level), low = y(forecast.down.level);
       pen.strokeStyle = text;
       pen.lineWidth = 1.5;
@@ -129,7 +126,6 @@ const Bars = (function () {
       pen.strokeRect(left, high, size, low - high);
       pen.setLineDash([]);
       line(left, y(forecast.price), left + size, y(forecast.price), text, 1.5);
-      if (data.side) mark(data.side, middle);
       pen.fillStyle = text;
       pen.font = "600 12px " + mono;
       pen.textAlign = "left";

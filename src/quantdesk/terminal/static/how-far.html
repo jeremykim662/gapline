@@ -38,7 +38,7 @@
 
   <div class="tags">
     <span id="connection" class="tag tag-bad" role="status" hidden>Server not answering</span>
-    <span class="tag">REAL PAST PRICES · PAPER ONLY</span>
+    <span class="tag">REAL PAST PRICES, ESTIMATED OPTION PRICES · PAPER ONLY</span>
   </div>
 </header>
 
@@ -62,7 +62,7 @@
     </div>
     <div id="bar-table" class="bar-table" hidden>
       <table>
-        <thead><tr><th>Day</th><th>From</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Expected width</th><th>Trade</th></tr></thead>
+        <thead><tr><th>Day</th><th>From</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Expected width</th><th>At the close</th></tr></thead>
         <tbody id="bar-rows"></tbody>
       </table>
     </div>
@@ -72,7 +72,7 @@
       <li><i class="key-down" aria-hidden="true"></i>Solid: price fell</li>
       <li><i class="key-none" aria-hidden="true"></i>Grey: no forecast for that hour</li>
       <li><i class="key-box" aria-hidden="true"></i>Dashed box: how far the next hour should go</li>
-      <li><span aria-hidden="true">▲▼</span>Traded up or down</li>
+      <li><span aria-hidden="true">◆</span>Bought a straddle at this close</li>
     </ul>
   </section>
 
@@ -97,19 +97,15 @@
     <section class="block" aria-labelledby="decision">
       <h2 id="decision"></h2>
       <p id="decision-why" class="quiet"></p>
-      <table class="checks"><tbody id="checks"></tbody></table>
-      <dl id="levels" class="facts" hidden>
-        <div><dt>Takes profit at</dt><dd id="target"></dd></div>
-        <div><dt>Gives up at</dt><dd id="stop"></dd></div>
-      </dl>
+      <dl id="decision-facts" class="facts"></dl>
     </section>
 
     <section class="block trades" aria-labelledby="trades-title">
       <h2 id="trades-title">Closed trades</h2>
-      <p id="no-trades" class="quiet">None yet. The first one shows up here when its hour ends.</p>
+      <p id="no-trades" class="quiet">None yet. The first one shows up here a day after it is bought.</p>
       <div class="scroll" tabindex="0" role="region" aria-labelledby="trades-title">
         <table id="trades-table" hidden>
-          <thead><tr><th>Hour</th><th>Way</th><th>Ended by</th><th>After costs</th></tr></thead>
+          <thead><tr><th>Bought</th><th>Cost</th><th>Paid out</th><th>Result</th></tr></thead>
           <tbody id="trades"></tbody>
         </table>
       </div>
@@ -133,7 +129,7 @@
       <div id="odds"></div>
     </div>
     <div class="step">
-      <h2>Does the direction rule work?</h2>
+      <h2>Does buying straddles work?</h2>
       <p id="test-words" class="quiet"></p>
       <dl class="facts" id="step-test"></dl>
     </div>
